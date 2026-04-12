@@ -7,3 +7,7 @@
 [submodule "Payment_Service"]
 	path = Payment_Service
 	url = https://github.com/farhan-knight/Payment_Service.git
+[submodule "Notification_Service"]
+	path = Notification_Service
+	url = https://github.com/farhan-knight/Notification_Service.git
+
