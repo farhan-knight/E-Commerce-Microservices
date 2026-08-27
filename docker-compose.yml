@@ -1,0 +1,66 @@
+version: "3.8"
+
+networks:
+  commercecore-net:
+    driver: bridge
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    networks:
+      - commercecore-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    networks:
+      - commercecore-net
+    restart: unless-stopped
+
+  auth-service:
+    image: farhanmd1204/auth-service:latest
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    environment:
+      AUTH_SERVICE_DATABASE_URL: jdbc:mysql://mysql:3306/authservice
+      AUTH_SERVICE_DATABASE_USERNAME: root
+      AUTH_SERVICE_DATABASE_PASSWORD: root123
+      ISSUER_URI: http://auth-service:8080
+    networks:
+      - commercecore-net
+    restart: unless-stopped
+
+  product-service:
+    image: farhanmd1204/product-service:latest
+    ports:
+      - "9090:9090"
+    depends_on:
+      - mysql
+      - redis
+      - auth-service
+    environment:
+      PRODUCT_SERVICE_DATABASE_URL: jdbc:mysql://mysql:3306/productservice
+      PRODUCT_SERVICE_DATABASE_USERNAME: root
+      PRODUCT_SERVICE_DATABASE_PASSWORD: root123
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://auth-service:8080
+      ISSUER_URI: http://auth-service:8080
+    networks:
+      - commercecore-net
+    restart: unless-stopped
+
+  # payment-service will be added here once it's finished and pushed to Docker Hub
+
+volumes:
+  mysql_data:
